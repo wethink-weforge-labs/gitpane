@@ -2,6 +2,11 @@
 
 All notable changes to gitpane are documented here.
 
+## [Unreleased]
+
+### Added
+- Optionally show each linked worktree's creation date and disk usage in the terminal UI and the VS Code extension, both off by default. Dates say whether Git recorded them, they are estimates, or they are unknown; sizes say what they cover and are not a promise of reclaimable space. See [docs/worktree-details.md](docs/worktree-details.md).
+
 ## [0.24.0] - 2026-12-21
 
 ### Added

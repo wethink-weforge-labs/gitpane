@@ -1,3 +1,4 @@
+mod details;
 mod extra;
 
 use super::*;
@@ -333,6 +334,8 @@ impl App {
                 {
                     self.active_worktree = None;
                 }
+                // An open directory handle can block removal on Windows.
+                self.repo_list.details.usage.hold(repo, worktree_path);
                 let args = crate::git::worktree_ops::remove_arguments(worktree_path);
                 self.spawn_repo_git_op(repo.clone(), args);
             }
