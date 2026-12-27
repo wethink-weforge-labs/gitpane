@@ -39,7 +39,7 @@ struct Cli {
     theme: Option<String>,
 
     /// Override the interface language for this run, such as `en`, `zh-TW`, or
-    /// `auto` (does not modify config.toml)
+    /// `auto` (does not modify config.toml). Unsupported languages use English
     #[arg(long, value_name = "LANGUAGE")]
     lang: Option<String>,
 
@@ -192,24 +192,21 @@ fn main() -> Result<()> {
     }
 }
 
+/// Activate the `--lang` language, or the configured one without it. A language
+/// Gitpane does not bundle starts the interface in English.
+fn activate_language(cli: Option<&str>, configured: &str) {
+    let requested = cli.unwrap_or(configured);
+    if !i18n::set_language(requested) {
+        tracing::warn!(language = %requested, "unsupported interface language, using English");
+    }
+}
+
 async fn run(cli: Cli) -> Result<()> {
     install_tracing()?;
 
     let mut config = config::Config::load()?;
     config.runtime_no_sync_repos = cli.no_sync_repos;
-    if let Some(requested) = &cli.lang
-        && !i18n::set_language(requested)
-    {
-        let available: Vec<_> = i18n::LOCALES.iter().map(|locale| locale.tag).collect();
-        color_eyre::eyre::bail!(
-            "unsupported language `{requested}`; use {} or {}",
-            available.join(", "),
-            i18n::AUTO
-        );
-    }
-    if cli.lang.is_none() && !i18n::set_language(&config.ui.language) {
-        tracing::warn!(language = %config.ui.language, "unsupported [ui] language, using English");
-    }
+    activate_language(cli.lang.as_deref(), &config.ui.language);
 
     if let Some(root) = cli.root {
         config.override_root(root);
@@ -338,6 +335,23 @@ fn self_update(options: update::UpdateOptions) -> Result<()> {
 mod tests {
     use super::*;
     use clap::Parser;
+
+    #[test]
+    fn an_unsupported_language_option_starts_in_english() {
+        for (option, configured, expected) in [
+            (Some("fr"), "en", "en"),
+            // The option still decides, so the configured language is not used.
+            (Some("fr"), "zh-TW", "en"),
+            (Some(""), "zh-TW", "en"),
+            (Some("zh-TW"), "en", "zh-TW"),
+            (Some("en"), "zh-TW", "en"),
+            (None, "zh-TW", "zh-TW"),
+            (None, "fr", "en"),
+        ] {
+            activate_language(option, configured);
+            assert_eq!(i18n::active_tag(), expected, "{option:?} {configured}");
+        }
+    }
 
     #[test]
     fn cwd_is_optional() {
