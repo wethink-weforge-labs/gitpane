@@ -893,14 +893,12 @@ impl App {
                 self.hover_hint = None;
                 self.action_tx.send(Action::Resize(w, h))?;
             }
-            Event::RepoChanged(ref path) => {
-                // Deep asleep: nobody can see the pane, and the wake-time
-                // PollLocal rescans every repo anyway. (Doze still refreshes:
-                // a visible dashboard must track real changes.)
-                if self.power != PowerState::DeepSleep {
-                    self.action_tx
-                        .send(Action::RefreshRepo(RepoId(path.clone())))?;
-                }
+            // Deep asleep: nobody can see the pane, and the wake-time
+            // PollLocal rescans every repo anyway. (Doze still refreshes:
+            // a visible dashboard must track real changes.)
+            Event::RepoChanged(ref path) if self.power != PowerState::DeepSleep => {
+                self.action_tx
+                    .send(Action::RefreshRepo(RepoId(path.clone())))?;
             }
             Event::ReposRootChanged => {
                 // Deep asleep: remember that the root changed and replay on
