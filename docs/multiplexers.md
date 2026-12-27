@@ -21,6 +21,8 @@ Gitpane auto-detects the active terminal or workspace multiplexer from the envir
 
 All local-desktop multiplexers (`rex`, `orca`, `herdr-app`, `cmux`, `zellij`, `wezterm`, `kitty`) filter out remote hosts and operate only on local panes.
 
+T3 Code is not a multiplexer backend. Its threads are an optional extra source that works alongside any backend; see [T3 Code Threads](activity-and-tasks.md#t3-code-threads).
+
 ## Rex (`rex`)
 
 Verified with `rex 1.0.1` on macOS. Every CLI invocation passes `--autostart=false` so probing never starts a stopped server.
