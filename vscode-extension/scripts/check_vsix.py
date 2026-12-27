@@ -37,6 +37,8 @@ def verify_payload(
     }
     if backend is not None:
         files[backend_name] = backend
+    for file in source.glob("package.nls*.json"):
+        files[f"extension/{file.name}"] = file
     for directory in ["src", "media"]:
         for file in (source / directory).rglob("*"):
             if file.is_file():
@@ -81,7 +83,7 @@ def verify_payload(
         for name, file in files.items():
             actual, expected = package.read(name), file.read_bytes()
             if backend is None and name.endswith(
-                (".js", ".css", ".md", ".txt")
+                (".js", ".css", ".json", ".md", ".txt")
             ):
                 actual = actual.replace(b"\r\n", b"\n")
                 expected = expected.replace(b"\r\n", b"\n")

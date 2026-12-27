@@ -13,6 +13,7 @@ use std::time::Instant;
 use crate::app::{FocusPanel, SortOrder};
 use crate::components::Component;
 use crate::components::repo_list::HoverHint;
+use crate::i18n::t;
 use crate::theme::{RepoListTheme, StatusBarTheme, Theme};
 
 const STATUS_WHEEL_STEP: u16 = 6;
@@ -150,13 +151,13 @@ fn pulse_on(elapsed_ms: u128) -> bool {
 
 /// Toast line with the pulse applied: while the pulse is on, the message
 /// swaps fg/bg (REVERSED), which flashes it in the accent color.
-fn toast_line<'a>(
-    label: &'a str,
+fn toast_line(
+    label: String,
     label_style: Style,
     msg: String,
     msg_style: Style,
     when: Instant,
-) -> Line<'a> {
+) -> Line<'static> {
     let msg_style = if pulse_on(when.elapsed().as_millis()) {
         msg_style.add_modifier(Modifier::REVERSED | Modifier::BOLD)
     } else {
@@ -176,10 +177,11 @@ impl Component for StatusBar {
         let version_text = format!("v{} ", gitpane::VERSION);
         let version_len = version_text.len() as u16;
         let inbox = self.inbox_hint.map(|count| {
+            let inbox = t!("status.inbox");
             let label = match count {
-                0 => "F6 Inbox  ".to_owned(),
-                50.. => "🔔 50+  F6 Inbox  ".to_owned(),
-                count => format!("🔔 {count}  F6 Inbox  "),
+                0 => format!("{inbox}  "),
+                50.. => format!("🔔 50+  {inbox}  "),
+                count => format!("🔔 {count}  {inbox}  "),
             };
             Line::styled(
                 label,
@@ -208,7 +210,7 @@ impl Component for StatusBar {
         if let Some((ref msg, when)) = self.error {
             if when.elapsed().as_secs() < 5 {
                 let error_bar = Paragraph::new(toast_line(
-                    " ERROR ",
+                    format!(" {} ", t!("status.error_label")),
                     Style::default()
                         .fg(s.error_label_fg)
                         .bg(s.error_label_bg)
@@ -227,7 +229,7 @@ impl Component for StatusBar {
         if let Some((ref msg, when)) = self.success {
             if when.elapsed().as_secs() < 3 {
                 let success_bar = Paragraph::new(toast_line(
-                    " OK ",
+                    format!(" {} ", t!("status.ok_label")),
                     Style::default()
                         .fg(s.success_label_fg)
                         .bg(s.success_label_bg)
@@ -279,11 +281,11 @@ impl Component for StatusBar {
         } else if elapsed < 60 {
             let mut v: Vec<Span<'_>> = vec![
                 key_span("p", s),
-                Span::raw(" Pull  "),
+                Span::raw(format!(" {}  ", t!("status.pull"))),
                 key_span("P", s),
-                Span::raw(" Push  "),
+                Span::raw(format!(" {}  ", t!("status.push"))),
                 key_span("?", s),
-                Span::raw(" Help  "),
+                Span::raw(format!(" {}  ", t!("status.help"))),
                 dim_sep(s),
             ];
             v.extend(symbol_legend_spans(r, s));
@@ -292,11 +294,11 @@ impl Component for StatusBar {
             v
         } else {
             let focus_label = match self.focus {
-                FocusPanel::Repos => "Repos",
-                FocusPanel::Changes => "Changes",
-                FocusPanel::Graph => "Graph",
-                FocusPanel::GitHub => "GitHub",
-                FocusPanel::Tasks => "Tasks",
+                FocusPanel::Repos => t!("panel.repos"),
+                FocusPanel::Changes => t!("panel.changes"),
+                FocusPanel::Graph => t!("panel.graph"),
+                FocusPanel::GitHub => t!("panel.github"),
+                FocusPanel::Tasks => t!("panel.tasks"),
             };
             let mut v = vec![
                 Span::styled(
@@ -308,48 +310,51 @@ impl Component for StatusBar {
                 ),
                 Span::raw("  "),
                 key_span("p", s),
-                Span::raw(" Pull  "),
+                Span::raw(format!(" {}  ", t!("status.pull"))),
                 key_span("P", s),
-                Span::raw(" Push  "),
+                Span::raw(format!(" {}  ", t!("status.push"))),
                 key_span("?", s),
-                Span::raw(" Help  "),
+                Span::raw(format!(" {}  ", t!("status.help"))),
                 dim_sep(s),
             ];
             v.extend(symbol_legend_spans(r, s));
             v.push(dim_sep(s));
             v.extend([
                 key_span("Tab", s),
-                Span::raw(" Switch  "),
+                Span::raw(format!(" {}  ", t!("status.switch"))),
                 key_span("Enter", s),
-                Span::raw(" Diff  "),
+                Span::raw(format!(" {}  ", t!("status.diff"))),
                 key_span("g", s),
-                Span::raw(" Graph  "),
+                Span::raw(format!(" {}  ", t!("panel.graph"))),
                 key_span("=", s),
-                Span::raw(" GitHub  "),
+                Span::raw(format!(" {}  ", t!("panel.github"))),
                 key_span("T", s),
-                Span::raw(" Tasks  "),
+                Span::raw(format!(" {}  ", t!("panel.tasks"))),
                 key_span("r", s),
-                Span::raw(" Refresh  "),
+                Span::raw(format!(" {}  ", t!("status.refresh"))),
                 key_span("R", s),
-                Span::raw(" Rescan  "),
+                Span::raw(format!(" {}  ", t!("status.rescan"))),
                 key_span("a", s),
-                Span::raw(" Add  "),
+                Span::raw(format!(" {}  ", t!("status.add"))),
                 key_span("d", s),
-                Span::raw(" Remove  "),
+                Span::raw(format!(" {}  ", t!("status.remove"))),
                 key_span("y", s),
-                Span::raw(" Copy  "),
+                Span::raw(format!(" {}  ", t!("status.copy"))),
                 key_span("s", s),
-                Span::raw(format!(" Sort ({})  ", self.sort_order.label())),
+                Span::raw(format!(
+                    " {}  ",
+                    t!("status.sort", order = self.sort_order.label())
+                )),
                 key_span("w", s),
-                Span::raw(" Worktrees  "),
+                Span::raw(format!(" {}  ", t!("status.worktrees"))),
                 key_span("m", s),
-                Span::raw(" Submodules  "),
+                Span::raw(format!(" {}  ", t!("status.submodules"))),
                 key_span("S", s),
-                Span::raw(" Stash  "),
+                Span::raw(format!(" {}  ", t!("status.stash"))),
                 key_span("t", s),
-                Span::raw(" Theme  "),
+                Span::raw(format!(" {}  ", t!("status.theme"))),
                 key_span("q", s),
-                Span::raw(" Quit"),
+                Span::raw(format!(" {}", t!("status.quit"))),
             ]);
             v
         };
@@ -402,9 +407,10 @@ impl Component for StatusBar {
             .width
             .saturating_sub(u16::from(show_left) + u16::from(show_right));
         let inner_rect = Rect::new(inner_x, content_area.y, inner_w, 1);
+        let offset = char_boundary(&line, self.scroll_x);
         let bar = Paragraph::new(line)
             .style(Style::default().fg(s.bar_default))
-            .scroll((0, self.scroll_x));
+            .scroll((0, offset));
         frame.render_widget(bar, inner_rect);
         Ok(())
     }
@@ -418,39 +424,52 @@ impl StatusBar {
     }
 }
 
+/// First column at or after `column` where a character starts. Scrolling into
+/// the middle of a two-cell character would push the end of the line out of view.
+fn char_boundary(line: &Line<'_>, column: u16) -> u16 {
+    let mut at = 0;
+    for grapheme in line.styled_graphemes(Style::default()) {
+        if at >= column {
+            break;
+        }
+        at += crate::text_width::width(grapheme.symbol) as u16;
+    }
+    at
+}
+
 /// Compact symbol legend included in the scrollable status bar so every glyph
 /// can be inspected directly by panning on narrow terminals.
 fn symbol_legend_spans<'a>(r: &'a RepoListTheme, s: &'a StatusBarTheme) -> Vec<Span<'a>> {
-    let label = |text: &'static str| Span::styled(text, Style::default().fg(s.legend_text));
+    let label = |text: String| Span::styled(text, Style::default().fg(s.legend_text));
     vec![
         Span::styled("*", Style::default().fg(r.dirty_marker)),
-        label(" dirty "),
+        label(format!(" {} ", t!("status.legend_dirty"))),
         Span::styled("\u{2191}", Style::default().fg(r.ahead)),
-        label("push "),
+        label(format!("{} ", t!("status.legend_push"))),
         Span::styled("\u{2193}", Style::default().fg(r.behind)),
-        label("pull "),
+        label(format!("{} ", t!("status.legend_pull"))),
         Span::styled("\u{25b2}", Style::default().fg(r.agent_blocked)),
-        label(" blocked "),
+        label(format!(" {} ", t!("status.legend_blocked"))),
         Span::styled("\u{2715}", Style::default().fg(r.agent_error)),
-        label(" err "),
+        label(format!(" {} ", t!("status.legend_error"))),
         Span::styled("\u{25d0}", Style::default().fg(r.agent_working)),
-        label(" work "),
+        label(format!(" {} ", t!("status.legend_working"))),
         Span::styled("\u{2713}", Style::default().fg(r.agent_done)),
-        label(" done "),
+        label(format!(" {} ", t!("status.legend_done"))),
         Span::styled("\u{25c9}", Style::default().fg(r.live)),
-        label(" live "),
+        label(format!(" {} ", t!("status.legend_live"))),
         Span::styled("\u{25bc}", Style::default().fg(r.worktree_count)),
-        label(" wt "),
+        label(format!(" {} ", t!("status.legend_worktree"))),
         Span::styled("\u{25c8}", Style::default().fg(r.dirty_submodule)),
-        label(" sub "),
+        label(format!(" {} ", t!("status.legend_submodule"))),
         Span::styled("\u{21e1}", Style::default().fg(r.unpushed_submodule)),
-        label(" sub\u{2191} "),
+        label(format!(" {} ", t!("status.legend_unpushed"))),
         Span::styled("$", Style::default().fg(r.stash)),
-        label(" stash "),
+        label(format!(" {} ", t!("status.legend_stash"))),
         Span::styled("\u{26a0}", Style::default().fg(r.fetch_failed)),
-        label(" fetch "),
+        label(format!(" {} ", t!("status.legend_fetch"))),
         Span::styled("[n]", Style::default().fg(r.file_count)),
-        label(" files  "),
+        label(format!(" {}  ", t!("status.legend_files"))),
     ]
 }
 
@@ -458,31 +477,31 @@ fn symbol_legend_spans<'a>(r: &'a RepoListTheme, s: &'a StatusBarTheme) -> Vec<S
 fn key_hint_spans<'a>(s: &'a StatusBarTheme, sort_label: &'a str) -> Vec<Span<'a>> {
     vec![
         key_span("Tab", s),
-        Span::raw(" switch  "),
+        Span::raw(format!(" {}  ", t!("status.hint_switch"))),
         key_span("Enter", s),
-        Span::raw(" diff  "),
+        Span::raw(format!(" {}  ", t!("status.hint_diff"))),
         key_span("g", s),
-        Span::raw(" reload graph  "),
+        Span::raw(format!(" {}  ", t!("status.hint_reload_graph"))),
         key_span("r", s),
-        Span::raw(" refresh  "),
+        Span::raw(format!(" {}  ", t!("status.hint_refresh"))),
         key_span("R", s),
-        Span::raw(" rescan  "),
+        Span::raw(format!(" {}  ", t!("status.hint_rescan"))),
         key_span("a", s),
-        Span::raw(" add  "),
+        Span::raw(format!(" {}  ", t!("status.hint_add"))),
         key_span("d", s),
-        Span::raw(" remove  "),
+        Span::raw(format!(" {}  ", t!("status.hint_remove"))),
         key_span("y", s),
-        Span::raw(" copy  "),
+        Span::raw(format!(" {}  ", t!("status.hint_copy"))),
         key_span("s", s),
-        Span::raw(format!(" sort ({})  ", sort_label)),
+        Span::raw(format!(" {}  ", t!("status.hint_sort", order = sort_label))),
         key_span("w", s),
-        Span::raw(" worktrees  "),
+        Span::raw(format!(" {}  ", t!("status.hint_worktrees"))),
         key_span("S", s),
-        Span::raw(" stash list  "),
+        Span::raw(format!(" {}  ", t!("status.hint_stash_list"))),
         key_span("t", s),
-        Span::raw(" theme  "),
+        Span::raw(format!(" {}  ", t!("status.hint_theme"))),
         key_span("q", s),
-        Span::raw(" quit"),
+        Span::raw(format!(" {}", t!("status.hint_quit"))),
     ]
 }
 
@@ -714,5 +733,39 @@ mod tests {
             .draw(|frame| bar.draw(frame, frame.area()).unwrap())
             .unwrap();
         assert_eq!(bar.scroll_x(), saved_scroll);
+    }
+    #[test]
+    fn traditional_chinese_hints_scroll_to_the_end_on_narrow_terminals() {
+        crate::i18n::set_language("zh-TW");
+        let mut bar = StatusBar::new(Arc::new(Theme::default()));
+        bar.inbox_hint = Some(3);
+        for width in [400, 45, 46] {
+            let mut terminal = Terminal::new(TestBackend::new(width, 1)).unwrap();
+            let mut render = |bar: &mut StatusBar| -> String {
+                terminal
+                    .draw(|frame| bar.draw(frame, frame.area()).unwrap())
+                    .unwrap();
+                let buffer = terminal.backend().buffer();
+                let mut line = String::new();
+                let mut x = 0;
+                while x < width {
+                    let symbol = buffer[(x, 0)].symbol();
+                    line.push_str(symbol);
+                    x += crate::text_width::width(symbol).max(1) as u16;
+                }
+                line
+            };
+            let line = render(&mut bar);
+            assert!(line.contains("p  拉取  "), "{line}");
+            assert!(line.contains("F6 收件匣"), "{line}");
+            bar.scroll_right(u16::MAX);
+            let end = render(&mut bar);
+            assert!(end.contains("結束"), "{end}");
+            assert!(
+                end.contains(concat!("v", env!("CARGO_PKG_VERSION"))),
+                "{end}"
+            );
+            bar.scroll_left(u16::MAX);
+        }
     }
 }

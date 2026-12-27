@@ -213,8 +213,13 @@ impl Default for UiConfig {
             collapsed_submodules: Default::default(),
             sync_repos: default_sync_repos(),
             sort: RepoSort::default(),
+            language: default_language(),
         }
     }
+}
+
+pub(super) fn default_language() -> String {
+    "en".to_string()
 }
 
 impl Default for Config {

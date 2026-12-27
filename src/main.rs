@@ -7,9 +7,11 @@ mod diagnostic;
 mod event;
 mod git;
 mod hash;
+mod i18n;
 mod repo_id;
 mod session;
 mod tasks;
+mod text_width;
 mod theme;
 mod tui;
 mod update;
@@ -35,6 +37,11 @@ struct Cli {
     /// Override the active theme for this run (does not modify config.toml)
     #[arg(long)]
     theme: Option<String>,
+
+    /// Override the interface language for this run, such as `en`, `zh-TW`, or
+    /// `auto` (does not modify config.toml)
+    #[arg(long, value_name = "LANGUAGE")]
+    lang: Option<String>,
 
     /// UI frame rate (deprecated — rendering is now on-demand)
     #[arg(long, default_value_t = 10, hide = true)]
@@ -190,6 +197,19 @@ async fn run(cli: Cli) -> Result<()> {
 
     let mut config = config::Config::load()?;
     config.runtime_no_sync_repos = cli.no_sync_repos;
+    if let Some(requested) = &cli.lang
+        && !i18n::set_language(requested)
+    {
+        let available: Vec<_> = i18n::LOCALES.iter().map(|locale| locale.tag).collect();
+        color_eyre::eyre::bail!(
+            "unsupported language `{requested}`; use {} or {}",
+            available.join(", "),
+            i18n::AUTO
+        );
+    }
+    if cli.lang.is_none() && !i18n::set_language(&config.ui.language) {
+        tracing::warn!(language = %config.ui.language, "unsupported [ui] language, using English");
+    }
 
     if let Some(root) = cli.root {
         config.override_root(root);

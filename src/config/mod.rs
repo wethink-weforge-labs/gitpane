@@ -188,6 +188,11 @@ pub(crate) struct UiConfig {
     /// Repo list order on startup; `s` still cycles it.
     #[serde(default)]
     pub sort: RepoSort,
+    /// Interface language: a bundled tag such as `"en"` (default) or
+    /// `"zh-TW"`, or `"auto"` to follow the terminal's locale. Unsupported
+    /// values fall back to English rather than failing to load.
+    #[serde(default = "default_language")]
+    pub language: String,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
